@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>qpush</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+<!-- 登录 / 首次设置密码 -->
+<div class="auth-screen" id="auth-screen" hidden>
+  <div class="auth-card">
+    <div class="brand auth-brand">
+      <div class="brand-mark" aria-hidden="true">Q</div>
+      <div>
+        <h1>qpush</h1>
+        <p>简单调用接口即可给自己发送通知</p>
+      </div>
+    </div>
+
+    <div id="auth-setup-section" hidden>
+      <h2>设置登录密码</h2>
+      <p class="auth-description">首次使用，请设置管理网页的登录密码，至少 6 个字符。</p>
+      <form id="auth-setup-form" novalidate>
+        <label class="field">
+          <span>新密码</span>
+          <input id="auth-setup-password" type="password" autocomplete="new-password" maxlength="128" placeholder="至少 6 个字符" required>
+        </label>
+        <label class="field">
+          <span>确认密码</span>
+          <input id="auth-setup-confirm" type="password" autocomplete="new-password" maxlength="128" placeholder="再次输入密码" required>
+        </label>
+        <div class="form-error" id="auth-setup-error" role="alert" hidden></div>
+        <div class="actions actions-stretch">
+          <button type="submit" class="btn btn-primary btn-block" id="auth-setup-button">设置密码并进入</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="auth-login-section" hidden>
+      <form id="auth-login-form" novalidate>
+        <label class="field">
+          <span>登录密码</span>
+          <input id="auth-login-password" type="password" autocomplete="current-password" maxlength="128" placeholder="请输入登录密码" required>
+        </label>
+        <div class="form-error" id="auth-login-error" role="alert" hidden></div>
+        <div class="actions actions-stretch">
+          <button type="submit" class="btn btn-primary btn-block" id="auth-login-button">登录</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="app-page" hidden>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">Q</div>
+      <div>
+        <h1>qpush</h1>
+        <p>简单调用接口即可给自己发送通知</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div class="status-pill tone-off" id="top-status">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="top-status-text">加载中…</span>
+      </div>
+      <button type="button" class="btn btn-sm" id="logout-button">退出登录</button>
+    </div>
+  </header>
+
+  <nav class="steps" aria-label="使用步骤">
+    <button type="button" class="step is-active" data-step="1" aria-current="step">
+      <span class="step-num">1</span>
+      <span class="step-copy"><span class="step-title">接入机器人</span><span class="step-sub">扫码或填写凭据</span></span>
+    </button>
+    <button type="button" class="step" data-step="2">
+      <span class="step-num">2</span>
+      <span class="step-copy"><span class="step-title">推送 API</span><span class="step-sub">示例与访问令牌</span></span>
+    </button>
+    <button type="button" class="step" data-step="3">
+      <span class="step-num">3</span>
+      <span class="step-copy"><span class="step-title">发送记录</span><span class="step-sub">查看送达结果</span></span>
+    </button>
+    <button type="button" class="step" data-step="4">
+      <span class="step-num">4</span>
+      <span class="step-copy"><span class="step-title">健康检测</span><span class="step-sub">连通性与测试</span></span>
+    </button>
+  </nav>
+
+  <main>
+    <!-- 第一步：接入 -->
+    <section class="panel" id="panel-1" data-panel="1">
+      <div class="panel-head">
+        <span class="eyebrow">第一步</span>
+        <h2>接入 QQ 机器人</h2>
+      </div>
+
+      <div id="onboard-unconfigured">
+        <div class="method-grid">
+          <article class="card method-card">
+            <div class="card-head">
+              <div>
+                <h3>方式一：QQ 扫码接入 <span class="badge badge-accent">推荐</span></h3>
+              </div>
+            </div>
+            <div class="method-body">
+              <div class="qr-frame" id="qr-frame">
+                <div class="qr-placeholder" id="qr-placeholder">
+                  <svg class="qr-icon" viewBox="0 0 48 48" aria-hidden="true">
+                    <rect x="4" y="4" width="14" height="14" rx="2"></rect>
+                    <rect x="8" y="8" width="6" height="6" rx="1" class="qr-fill"></rect>
+                    <rect x="30" y="4" width="14" height="14" rx="2"></rect>
+                    <rect x="34" y="8" width="6" height="6" rx="1" class="qr-fill"></rect>
+                    <rect x="4" y="30" width="14" height="14" rx="2"></rect>
+                    <rect x="8" y="34" width="6" height="6" rx="1" class="qr-fill"></rect>
+                    <rect x="23" y="5" width="4" height="4" rx="1"></rect>
+                    <rect x="23" y="13" width="4" height="4" rx="1"></rect>
+                    <rect x="22" y="22" width="5" height="5" rx="1"></rect>
+                    <rect x="31" y="23" width="4" height="4" rx="1"></rect>
+                    <rect x="39" y="22" width="5" height="5" rx="1"></rect>
+                    <rect x="24" y="31" width="4" height="4" rx="1"></rect>
+                    <rect x="32" y="32" width="5" height="5" rx="1"></rect>
+                    <rect x="41" y="33" width="3" height="7" rx="1"></rect>
+                    <rect x="22" y="41" width="6" height="3" rx="1"></rect>
+                    <rect x="33" y="41" width="4" height="3" rx="1"></rect>
+                  </svg>
+                  <span id="qr-placeholder-text">二维码加载中</span>
+                </div>
+                <img id="qr-image" alt="QQ 机器人扫码绑定二维码" hidden>
+                <div class="qr-loading" id="qr-loading" hidden>
+                  <span class="spinner" aria-hidden="true"></span>
+                  <span>生成中…</span>
+                </div>
+              </div>
+              <p class="fine-print">用手机 QQ 扫描二维码，按提示添加机器人并完成授权；过期后点击刷新。</p>
+              <div class="form-status" id="qr-status" role="status" aria-live="polite">正在生成二维码…</div>
+              <div class="actions actions-stretch">
+                <button type="button" class="btn btn-block" id="qr-refresh-button" hidden>刷新二维码</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="card method-card">
+            <div class="card-head">
+              <div>
+                <h3>方式二：手动填写 AppID 和 AppSecret</h3>
+                <p class="muted">已有 QQ 机器人时使用。保存后，向机器人发送任意消息即可完成接收人绑定。</p>
+              </div>
+            </div>
+            <form id="manual-form" class="method-body" novalidate>
+              <label class="field">
+                <span>AppID</span>
+                <input id="manual-app-id" name="app_id" autocomplete="off" spellcheck="false" placeholder="例如 102123456" maxlength="64" required>
+              </label>
+              <label class="field">
+                <span>AppSecret</span>
+                <input id="manual-app-secret" name="app_secret" type="password" autocomplete="new-password" spellcheck="false" placeholder="在 QQ 开放平台复制" maxlength="512" required>
+              </label>
+              <p class="fine-print">在 <a href="https://q.qq.com/" target="_blank" rel="noopener noreferrer">q.qq.com</a> 创建机器人后，可在机器人开发设置中找到这两项。</p>
+              <div class="form-error" id="manual-error" role="alert" hidden></div>
+              <div class="actions actions-stretch">
+                <button type="submit" class="btn btn-primary btn-block" id="manual-submit-button">保存并验证</button>
+              </div>
+            </form>
+          </article>
+        </div>
+      </div>
+
+      <div id="onboard-configured" hidden>
+        <article class="card">
+          <div class="connection-head">
+            <div>
+              <h3 id="connection-title">已接入 QQ 机器人</h3>
+              <p class="muted" id="connection-subtitle"></p>
+            </div>
+            <span class="badge" id="connection-badge">已接入</span>
+          </div>
+          <dl class="info-grid">
+            <div><dt>机器人名称</dt><dd id="config-bot-name">—</dd></div>
+            <div><dt>AppID</dt><dd class="mono" id="config-app-id">—</dd></div>
+            <div><dt>AppSecret</dt><dd id="config-secret">已保存</dd></div>
+            <div><dt>接收人 OpenID</dt><dd class="mono" id="config-recipient">—</dd></div>
+            <div><dt>WebSocket 长连接</dt><dd id="config-gateway">—</dd></div>
+          </dl>
+          <div class="notice notice-warn" id="waiting-recipient" hidden>
+            <strong>还差一步：绑定接收人</strong>
+            <p>打开手机 QQ，向你的机器人发送任意一条消息（例如“绑定”）。网关会自动记录你的 OpenID，并回复一条确认消息。本页面会自动刷新状态。</p>
+          </div>
+          <div class="notice notice-ok" id="recipient-ready" hidden>
+            <strong>接入完成</strong>
+            <p>现在可以前往「第二步 · 推送 API」复制令牌，或到「第四步 · 健康检测」发送一条测试消息。</p>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn" id="reset-recipient-button">重新绑定接收人</button>
+            <button type="button" class="btn btn-danger-ghost" id="unbind-button">解绑并重新接入</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 第二步：推送 API -->
+    <section class="panel" id="panel-2" data-panel="2" hidden>
+      <div class="panel-head">
+        <span class="eyebrow">第二步</span>
+        <h2>推送 API 示例</h2>
+        <p>自动化任务向下面的地址发送标题和正文，qpush 在转发时自动排版为纯文本消息，并在末尾附上时间戳。</p>
+      </div>
+
+      <div class="card">
+        <h3>请求地址</h3>
+        <div class="copy-row">
+          <code id="api-endpoint">—</code>
+          <button type="button" class="btn btn-sm" id="copy-endpoint-button">复制</button>
+        </div>
+        <h3 class="mt">访问令牌</h3>
+        <div class="copy-row">
+          <code id="api-token" class="token-value">••••••••••••</code>
+          <div class="copy-actions">
+            <button type="button" class="btn btn-sm" id="toggle-token-button">显示</button>
+            <button type="button" class="btn btn-sm" id="copy-token-button">复制</button>
+            <button type="button" class="btn btn-sm btn-danger-ghost" id="regenerate-token-button">重置</button>
+          </div>
+        </div>
+        <p class="fine-print">请求头使用 <code>Authorization: Bearer &lt;令牌&gt;</code>。网页登录密码只用于管理界面；自动化推送使用这里的访问令牌，重置后旧令牌立即失效。</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>代码示例</h3>
+          <div class="tabs" role="tablist" aria-label="示例语言">
+            <button type="button" class="tab is-active" data-language="curl" role="tab" aria-selected="true">cURL</button>
+            <button type="button" class="tab" data-language="python" role="tab" aria-selected="false">Python</button>
+            <button type="button" class="tab" data-language="node" role="tab" aria-selected="false">Node.js</button>
+          </div>
+        </div>
+        <div class="code-wrap"><pre><code id="api-example"></code></pre></div>
+        <div class="actions actions-end">
+          <button type="button" class="btn btn-sm" id="copy-example-button">复制示例</button>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>请求体（JSON）</h3>
+          <table class="plain-table">
+            <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td><code>title</code></td><td>string</td><td>必填。消息标题，纯文本。</td></tr>
+              <tr><td><code>body</code></td><td>string</td><td>选填。消息正文，纯文本，支持换行。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3>响应</h3>
+          <table class="plain-table">
+            <thead><tr><th>HTTP</th><th>含义</th></tr></thead>
+            <tbody>
+              <tr><td><code>200</code></td><td>已推送。返回记录 <code>id</code>、<code>qq_msg_id</code> 和耗时。</td></tr>
+              <tr><td><code>400</code></td><td>请求体错误、标题为空，或排版后超过 4000 字符。</td></tr>
+              <tr><td><code>401</code></td><td>访问令牌无效。</td></tr>
+              <tr><td><code>409</code></td><td>尚未接入机器人，或尚未绑定接收人。</td></tr>
+              <tr><td><code>502</code></td><td>QQ 接口发送失败，错误原因会写入发送记录。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>排版效果</h3>
+        <p class="muted">上面的请求会由 qpush 自动生成下面的纯文本消息再发送给 QQ，最后一行附带时间戳：</p>
+        <pre class="message-preview" id="message-preview"></pre>
+      </div>
+
+      <div class="card">
+        <h3>排版说明</h3>
+        <ul class="tip-list">
+          <li><code>title</code> 放在首行并用 <code>【】</code> 包裹；<code>body</code> 按原样保留换行作为正文，紧接在标题下方。</li>
+          <li>消息末尾直接换行显示分隔线和时间戳（<code>YYYY-MM-DD HH:mm:ss</code>，北京时间 UTC+8）。</li>
+          <li>消息通过 QQ 文本消息（<code>msg_type=0</code>）发送；纯文本无法设置字号，时间戳作为最后一行独立展示。</li>
+          <li>排版后的总长度不能超过 4000 个字符。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 第三步：发送记录 -->
+    <section class="panel" id="panel-3" data-panel="3" hidden>
+      <div class="panel-head">
+        <span class="eyebrow">第三步</span>
+        <h2>发送记录</h2>
+        <p>每一次推送都会记录在 SQLite 中，包括 qpush 生成的纯文本消息、失败原因、QQ 返回的消息 ID 和接口耗时。</p>
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <span id="logs-summary" class="muted">加载中…</span>
+          <button type="button" class="btn btn-sm" id="logs-refresh-button">刷新</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>时间</th><th>状态</th><th>标题</th><th>QQ 消息 ID</th><th>耗时</th><th></th></tr>
+            </thead>
+            <tbody id="logs-body"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="logs-empty" hidden>还没有发送记录。接入机器人并绑定接收人后，可以在「健康检测」里发送一条测试消息。</div>
+        <div class="pager" id="logs-pager" hidden>
+          <button type="button" class="btn btn-sm" id="logs-prev-button">上一页</button>
+          <span id="logs-page" class="muted"></span>
+          <button type="button" class="btn btn-sm" id="logs-next-button">下一页</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第四步：健康检测 -->
+    <section class="panel" id="panel-4" data-panel="4" hidden>
+      <div class="panel-head">
+        <span class="eyebrow">第四步</span>
+        <h2>健康检测</h2>
+        <p>检查 QQ 凭据、接收人绑定和 WebSocket 长连接，并发送一条真实消息验证完整推送链路。</p>
+      </div>
+
+      <div class="health-banner" id="health-banner">
+        <span class="health-icon" id="health-icon" aria-hidden="true">…</span>
+        <div>
+          <strong id="health-title">正在检测…</strong>
+          <p id="health-subtitle">首次检测会向 QQ 重新获取访问令牌，请稍候。</p>
+        </div>
+      </div>
+
+      <div class="checks-grid" id="health-checks"></div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>最近一次发送</h3>
+          <div id="health-last" class="muted">—</div>
+        </div>
+        <div class="card">
+          <h3>手动检测</h3>
+          <div class="actions">
+            <button type="button" class="btn btn-primary" id="health-probe-button">重新检测</button>
+            <button type="button" class="btn" id="health-test-button">发送测试消息</button>
+          </div>
+          <div class="test-result" id="health-test-result" role="status" aria-live="polite" hidden></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer"><span id="footer-version">qpush</span></footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="/assets/app.js"></script>
+</body>
+</html>
