@@ -24,6 +24,8 @@ qpush 是一个单用户、单机器人的 QQ 消息推送网关：自动化任�
 - **健康检测**：检查 QQ 凭据、接收人绑定、WebSocket 长连接，并可发送真实测试消息
 - **SQLite 持久化**：两张表（`settings`、`messages`），纯 Go 驱动，无需 CGO / gcc
 - **单文件部署**：网页资源通过 `embed` 打进二进制，运行只需要一个可执行文件和数据目录
+- **HTTPS 支持**：提供证书和私钥即可直接以 HTTPS（TLS 1.2+）启动，也兼容反向代理
+- **运行参数**：`-addr` / `-data` / `-cert` / `-key` 四个命令行参数
 - **开源友好**：标准 `go.mod`、MIT License，克隆仓库即可 `go build`
 
 ## 快速开始
@@ -52,24 +54,62 @@ go build -o qpush.exe .
 .\qpush.exe
 ```
 
-### 环境变量
+### 运行参数
 
-| 变量 | 默认值 | 说明 |
+如果使用容器平台或管理面板部署，请把下面的参数填到「启动命令 / 参数（Args）」中，而不是「环境变量」中。
+
+| 参数 | 默认值 | 说明 |
 | --- | --- | --- |
-| `ADDR` | `127.0.0.1:8080` | 监听地址；需要局域网或公网访问时改为 `0.0.0.0:8080` |
-| `DATA_DIR` | `./data` | 数据目录，数据库文件为 `$DATA_DIR/qpush.db` |
+| `-addr` | `127.0.0.1:8080` | 监听地址；提供 cert 和 key 时该端口直接启用 HTTPS |
+| `-data` | `./data` | 数据目录 |
+| `-cert` | 空 | HTTPS 证书 PEM 文件 |
+| `-key` | 空 | HTTPS 私钥 PEM 文件 |
+| `-h` / `-help` | — | 显示帮助 |
 
-QQ 接口地址固定写在源码中，不提供环境变量：
+示例：
+
+```bash
+# 默认本机 HTTP 监听
+./qpush
+
+# 对外监听并指定数据目录
+./qpush -addr 0.0.0.0:8080 -data /var/lib/qpush
+```
+
+数据库文件位于 `-data` 目录下的 `qpush.db`，默认即 `./data/qpush.db`。
+
+QQ 接口地址固定写在源码中，不提供运行参数或环境变量：
 
 - REST API：`https://api.sgroup.qq.com`
 - 访问令牌：`https://bots.qq.com/app/getAppAccessToken`
 - 扫码绑定：`https://q.qq.com`
 
-示例：
+### 启用 HTTPS
+
+同时提供证书和私钥即可让监听端口直接使用 HTTPS（最低 TLS 1.2），不需要额外的反向代理：
 
 ```bash
-ADDR=0.0.0.0:8080 DATA_DIR=/var/lib/qpush ./qpush
+./qpush -addr 0.0.0.0:8443 -cert /etc/qpush/cert.pem -key /etc/qpush/key.pem
 ```
+
+启动日志会显示 `scheme=https`，之后访问 `https://<服务器地址>:8443`。HTTPS 模式下会自动：
+
+- 为登录会话 Cookie 添加 `Secure` 属性
+- 返回 `Strict-Transport-Security` 响应头
+- 使用 TLS 1.2 及以上协议
+
+`cert` 和 `key` 必须同时提供，否则启动时会提示 `HTTPS 需要同时提供 cert 和 key` 并退出。
+
+测试时可以生成自签名证书（浏览器会提示不受信任）：
+
+```bash
+openssl req -x509 -newkey rsa:2048 -nodes \
+  -keyout key.pem -out cert.pem -days 365 \
+  -subj "/CN=qpush.local"
+./qpush -addr 0.0.0.0:8443 -cert cert.pem -key key.pem
+```
+
+正式对外使用请换用受信任的证书（如 Let's Encrypt），或把 qpush 放在 Caddy / Nginx 等 HTTPS 反向代理之后。私钥文件请放在仓库目录之外，`.gitignore` 已忽略 `*.pem`、`*.key`、`*.crt`。
 
 ## 首次使用
 
@@ -266,10 +306,10 @@ WebSocket 长连接使用 QQ 官方网关：`GET /gateway` 获取地址，`op=2 
 
 - **登录密码**：使用 PBKDF2-HMAC-SHA256（60 万次迭代、16 字节随机盐）存储为 `pbkdf2-sha256$迭代次数$盐$哈希`，数据库中无明文密码。
 - **密码要求**：6–128 个字符，不能全为空格。
-- **会话**：`qpush_session` Cookie，`HttpOnly`、`SameSite=Lax`、`Path=/`，有效期 7 天；会话保存在内存中，重启服务后需要重新登录；HTTPS 或 `X-Forwarded-Proto: https` 时自动带 `Secure`。
+- **会话**：`qpush_session` Cookie，`HttpOnly`、`SameSite=Lax`、`Path=/`，有效期 7 天；会话保存在内存中，重启服务后需要重新登录；直接 HTTPS 或 `X-Forwarded-Proto: https` 时自动带 `Secure`。
 - **受保护范围**：除 `/`、`/assets/*`、`/healthz`、`/api/auth/*` 和 `/notific` 外，所有 `/api/*` 管理接口都需要登录会话。
 - **推送令牌**：`/notific` 使用独立的 Bearer 令牌，不依赖网页登录。
-- **默认监听 `127.0.0.1:8080`**：管理页面没有额外账号体系，对外暴露时请放在 HTTPS 反向代理（Nginx、Caddy、Tailscale 等）之后，并妥善保管推送令牌。
+- **默认监听 `127.0.0.1:8080`**：管理页面没有额外账号体系。需要公网访问时，请用 `-cert`/`-key` 直接启用 HTTPS，或在 HTTPS 反向代理（Nginx、Caddy、Tailscale 等）之后暴露，并妥善保管推送令牌。
 
 ### 忘记密码
 
@@ -282,7 +322,7 @@ sqlite3 data/qpush.db "DELETE FROM settings WHERE key='AdminPasswd';"
 
 ## 数据库
 
-SQLite 文件：`$DATA_DIR/qpush.db`，启用 WAL 模式。
+SQLite 文件：`-data` 目录下的 `qpush.db`（默认 `./data/qpush.db`），启用 WAL 模式。
 
 ```sql
 CREATE TABLE settings (
@@ -330,7 +370,7 @@ CREATE INDEX idx_messages_created_at ON messages (created_at DESC, id DESC);
 qpush/
 ├── go.mod                  Go 模块与依赖
 ├── go.sum                  依赖校验和
-├── main.go                 程序入口、环境变量、HTTP 服务与优雅退出
+├── main.go                 程序入口、运行参数解析、HTTP/HTTPS 服务与优雅退出
 ├── store.go                SQLite 存储（settings / messages）与旧结构迁移
 ├── auth.go                 登录密码哈希、会话管理、登录/登出处理
 ├── push.go                 推送入参校验与纯文本排版（含 UTC+8 时间戳）
@@ -346,7 +386,7 @@ qpush/
 │   └── app.js              前端交互
 ├── README.md               项目说明
 ├── LICENSE                 MIT License
-└── .gitignore              忽略编译产物和本地数据
+└── .gitignore              忽略编译产物、本地数据和证书
 ```
 
 ## 开发
@@ -385,8 +425,18 @@ go build -o qpush .
 **时间戳为什么是 UTC+8？**
 时间戳固定按北京时间输出，不受服务器所在时区影响。
 
-**修改端口或数据目录？**
-使用 `ADDR`、`DATA_DIR` 环境变量，例如 `ADDR=0.0.0.0:9000 DATA_DIR=/var/lib/qpush ./qpush`。
+**修改端口、数据目录或启用 HTTPS？**
+使用运行参数，例如：
+
+```bash
+./qpush -addr 0.0.0.0:9000 -data /var/lib/qpush
+./qpush -addr 0.0.0.0:8443 -cert /etc/qpush/cert.pem -key /etc/qpush/key.pem
+```
+
+查看全部参数：`./qpush -h`。
+
+**启动 HTTPS 失败？**
+确认 `cert` 和 `key` 同时提供、证书与私钥匹配且文件可读。自签名证书需要浏览器手动信任，公网使用建议换成受信任证书。
 
 **健康检测里 WebSocket 显示重连中？**
 推送走 REST API，长连接主要用于接收消息和绑定接收人；但健康检测仍会把长连接未建立标为异常。检查网络、机器人凭据和平台机器人状态即可，qpush 会自动重连。
@@ -397,6 +447,7 @@ go build -o qpush .
 - 登录会话保存在内存中，重启服务后需要重新登录；网页暂不提供修改密码入口，忘记密码按上面的 SQLite 方式重置。
 - 扫码绑定依赖 QQ 开放平台提供给 OpenClaw / Hermes 的接口与页面，平台调整时可能失效，此时请使用手动方式。
 - 不自动重试推送，不自动清理发送记录。
+- 单端口模式：提供 `cert` 和 `key` 后 `-addr` 端口只提供 HTTPS，不再同时监听 HTTP；如需同时提供 HTTP 和 HTTPS，请在前面加反向代理。
 - 纯文本消息无法设置字号；时间戳以独立最后一行展示。
 - QQ 主动消息权限和配额由 QQ 开放平台决定，请以平台当前规则为准。
 

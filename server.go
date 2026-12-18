@@ -128,6 +128,9 @@ func (server *Server) Handler() http.Handler {
 		header.Set("X-Frame-Options", "DENY")
 		header.Set("Referrer-Policy", "no-referrer")
 		header.Set("Content-Security-Policy", contentSecurityPolicy)
+		if request.TLS != nil {
+			header.Set("Strict-Transport-Security", "max-age=31536000")
+		}
 		server.router.ServeHTTP(writer, request)
 	})
 }
