@@ -72,6 +72,8 @@ func NewServer(service *Service, logger *slog.Logger) (*Server, error) {
 	// Management API: requires an authenticated admin session cookie.
 	server.handleRoute(http.MethodGet, "/api/config", server.requireAuth(server.handleConfig))
 	server.handleRoute(http.MethodGet, "/api/messages", server.requireAuth(server.handleMessages))
+	server.handleRoute(http.MethodDelete, "/api/messages", server.requireAuth(server.handleClearMessages))
+	server.handleRoute(http.MethodDelete, "/api/messages/", server.requireAuth(server.handleDeleteMessage))
 	server.handleRoute(http.MethodGet, "/api/health", server.requireAuth(server.handleHealth))
 	server.handleRoute(http.MethodPost, "/api/apikey/regenerate", server.requireAuth(server.handleRegenerateAPIKey))
 	server.handleRoute(http.MethodPost, "/api/onboard/qr", server.requireAuth(server.handleQRStart))
@@ -333,6 +335,36 @@ func (server *Server) handleMessages(writer http.ResponseWriter, request *http.R
 		Limit:  limit,
 		Offset: offset,
 	})
+}
+
+func (server *Server) handleDeleteMessage(writer http.ResponseWriter, request *http.Request) {
+	rawID := strings.TrimPrefix(request.URL.Path, "/api/messages/")
+	messageID, err := strconv.ParseInt(rawID, 10, 64)
+	if err != nil || messageID <= 0 {
+		writeError(writer, http.StatusBadRequest, "记录 ID 无效")
+		return
+	}
+	deleted, err := server.service.DeleteMessage(request.Context(), messageID)
+	if err != nil {
+		server.logger.Error("删除发送记录失败", "id", messageID, "error", err)
+		writeError(writer, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if !deleted {
+		writeError(writer, http.StatusNotFound, "发送记录不存在")
+		return
+	}
+	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "deleted": 1, "id": messageID})
+}
+
+func (server *Server) handleClearMessages(writer http.ResponseWriter, request *http.Request) {
+	deletedCount, err := server.service.ClearMessages(request.Context())
+	if err != nil {
+		server.logger.Error("清空发送记录失败", "error", err)
+		writeError(writer, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "deleted": deletedCount})
 }
 
 type healthResponse struct {

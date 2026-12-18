@@ -414,6 +414,32 @@ func (store *Store) ListMessages(ctx context.Context, limit, offset int) ([]Mess
 	return messages, totalCount, nil
 }
 
+// DeleteMessage deletes one delivery log row. It reports whether a row existed.
+func (store *Store) DeleteMessage(ctx context.Context, messageID int64) (bool, error) {
+	result, err := store.database.ExecContext(ctx, `DELETE FROM messages WHERE id = ?`, messageID)
+	if err != nil {
+		return false, fmt.Errorf("删除发送记录失败: %w", err)
+	}
+	deletedRows, err := result.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("删除发送记录失败: %w", err)
+	}
+	return deletedRows > 0, nil
+}
+
+// ClearMessages deletes all delivery log rows and returns how many were removed.
+func (store *Store) ClearMessages(ctx context.Context) (int64, error) {
+	result, err := store.database.ExecContext(ctx, `DELETE FROM messages`)
+	if err != nil {
+		return 0, fmt.Errorf("清空发送记录失败: %w", err)
+	}
+	deletedRows, err := result.RowsAffected()
+	if err != nil {
+		return 0, fmt.Errorf("清空发送记录失败: %w", err)
+	}
+	return deletedRows, nil
+}
+
 // LastMessage returns the newest delivery log row, or nil when the log is empty.
 func (store *Store) LastMessage(ctx context.Context) (*Message, error) {
 	var message Message

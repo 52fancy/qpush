@@ -289,6 +289,7 @@
     byId('logs-summary').textContent = '加载中…';
     byId('logs-empty').hidden = true;
     byId('logs-pager').hidden = true;
+    byId('logs-clear-button').disabled = true;
     byId('health-checks').replaceChildren();
     byId('health-banner').className = 'health-banner';
     byId('health-icon').textContent = '…';
@@ -728,6 +729,34 @@
     }
   }
 
+  async function deleteMessageRecord(messageID, titleText) {
+    const confirmed = window.confirm(`确定要删除这条发送记录吗？\n\n${titleText}`);
+    if (!confirmed) return;
+    try {
+      await api(`/api/messages/${messageID}`, { method: 'DELETE' });
+      if (appState.logs.items.length === 1 && appState.logs.offset > 0) {
+        appState.logs.offset = Math.max(0, appState.logs.offset - appState.logs.limit);
+      }
+      showToast('发送记录已删除');
+      await loadLogs();
+    } catch (error) {
+      showToast(error.message);
+    }
+  }
+
+  async function clearMessageRecords() {
+    const confirmed = window.confirm(`确定要清空全部 ${appState.logs.total} 条发送记录吗？\n\n清空后无法恢复。`);
+    if (!confirmed) return;
+    try {
+      const result = await api('/api/messages', { method: 'DELETE' });
+      appState.logs.offset = 0;
+      showToast(`已清空 ${result.deleted || 0} 条发送记录`);
+      await loadLogs();
+    } catch (error) {
+      showToast(error.message);
+    }
+  }
+
   function createTableCell(text, className) {
     const cell = document.createElement('td');
     cell.textContent = text;
@@ -743,6 +772,7 @@
     byId('logs-summary').textContent = logs.total > 0 ? `共 ${logs.total} 条记录` : '暂无记录';
     byId('logs-empty').hidden = logs.items.length > 0;
     byId('logs-pager').hidden = logs.total <= logs.limit;
+    byId('logs-clear-button').disabled = logs.total === 0;
 
     const currentPage = Math.floor(logs.offset / logs.limit) + 1;
     const totalPages = Math.max(1, Math.ceil(logs.total / logs.limit));
@@ -785,6 +815,13 @@
       detailButton.textContent = '详情';
       detailButton.setAttribute('aria-expanded', 'false');
       actionCell.appendChild(detailButton);
+
+      const deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.className = 'btn btn-link btn-link-danger';
+      deleteButton.textContent = '删除';
+      deleteButton.addEventListener('click', () => deleteMessageRecord(message.id, titleText));
+      actionCell.appendChild(deleteButton);
       row.appendChild(actionCell);
 
       const detailRow = document.createElement('tr');
@@ -1028,6 +1065,7 @@
     });
 
     byId('logs-refresh-button').addEventListener('click', loadLogs);
+    byId('logs-clear-button').addEventListener('click', clearMessageRecords);
     byId('logs-prev-button').addEventListener('click', () => {
       appState.logs.offset = Math.max(0, appState.logs.offset - appState.logs.limit);
       loadLogs();

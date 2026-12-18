@@ -535,6 +535,14 @@ code {
   text-decoration: underline;
 }
 
+.btn-link-danger {
+  color: var(--danger);
+}
+
+.btn-link-danger:hover {
+  color: var(--danger);
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -934,6 +942,11 @@ code {
   font-size: 13px;
 }
 
+.toolbar-buttons {
+  display: flex;
+  gap: 8px;
+}
+
 .table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -989,7 +1002,7 @@ code {
 }
 
 .cell-action {
-  width: 60px;
+  width: 96px;
   text-align: right;
   white-space: nowrap;
 }

@@ -296,7 +296,10 @@
       <div class="card">
         <div class="toolbar">
           <span id="logs-summary" class="muted">加载中…</span>
-          <button type="button" class="btn btn-sm" id="logs-refresh-button">刷新</button>
+          <div class="toolbar-buttons">
+            <button type="button" class="btn btn-sm btn-danger-ghost" id="logs-clear-button" disabled>清空记录</button>
+            <button type="button" class="btn btn-sm" id="logs-refresh-button">刷新</button>
+          </div>
         </div>
         <div class="table-wrap">
           <table class="data-table">

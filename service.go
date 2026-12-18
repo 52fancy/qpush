@@ -430,6 +430,16 @@ func (service *Service) ListMessages(ctx context.Context, limit, offset int) ([]
 	return service.store.ListMessages(ctx, limit, offset)
 }
 
+// DeleteMessage removes one delivery log row.
+func (service *Service) DeleteMessage(ctx context.Context, messageID int64) (bool, error) {
+	return service.store.DeleteMessage(ctx, messageID)
+}
+
+// ClearMessages removes all delivery log rows.
+func (service *Service) ClearMessages(ctx context.Context) (int64, error) {
+	return service.store.ClearMessages(ctx)
+}
+
 func (service *Service) clearProbe() {
 	service.probeMutex.Lock()
 	service.lastProbe = nil
